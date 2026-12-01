@@ -7,6 +7,32 @@ const msalInstance = authConfigured ? new PublicClientApplication(msalConfig) : 
 
 const AuthContext = createContext(null)
 
+// Removes MSAL's own entries from sessionStorage (where msalConfig keeps its
+// cache) so a failed or half-finished sign-in can be retried cleanly,
+// without touching anything else the app stores.
+function clearMsalSessionState() {
+  try {
+    const keys = []
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const key = sessionStorage.key(i)
+      if (key && (key.toLowerCase().includes('msal') || key.includes(msalConfig.auth.clientId))) {
+        keys.push(key)
+      }
+    }
+    keys.forEach((key) => sessionStorage.removeItem(key))
+  } catch {
+    // sessionStorage unavailable -- nothing to clear
+  }
+}
+
+function AuthGate({ children }) {
+  return (
+    <div className="auth-gate">
+      <div className="auth-gate-card">{children}</div>
+    </div>
+  )
+}
+
 function InnerAuthProvider({ children }) {
   const { instance, accounts, inProgress } = useMsal()
   const isAuthenticated = useIsAuthenticated()
@@ -34,7 +60,9 @@ function InnerAuthProvider({ children }) {
 
   useEffect(() => {
     if (inProgress === 'none' && !isAuthenticated) {
-      instance.loginRedirect(loginRequest)
+      instance.loginRedirect(loginRequest).catch((err) => {
+        console.error('Could not start Microsoft sign-in', err)
+      })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inProgress, isAuthenticated])
@@ -56,27 +84,23 @@ function InnerAuthProvider({ children }) {
 
   if (!isAuthenticated) {
     return (
-      <div className="auth-gate">
-        <div className="auth-gate-card">
-          <p>Redirecting you to sign in with Microsoft…</p>
-        </div>
-      </div>
+      <AuthGate>
+        <p>Redirecting you to sign in with Microsoft…</p>
+      </AuthGate>
     )
   }
 
   if (!isKnownUser) {
     return (
-      <div className="auth-gate">
-        <div className="auth-gate-card">
-          <h3>Access not set up yet</h3>
-          <p>
-            You're signed in as <strong>{account?.username}</strong>, but your account hasn't been
-            added to the RAMS-Users or RAMS-Admins group in Entra ID yet. Ask an admin to add you,
-            then reload this page.
-          </p>
-          <button className="btn btn-secondary" onClick={logout}>Sign out</button>
-        </div>
-      </div>
+      <AuthGate>
+        <h3>Access not set up yet</h3>
+        <p>
+          You're signed in as <strong>{account?.username}</strong>, but your account hasn't been
+          added to the RAMS-Users or RAMS-Admins group in Entra ID yet. Ask an admin to add you,
+          then reload this page.
+        </p>
+        <button className="btn btn-secondary" onClick={logout}>Sign out</button>
+      </AuthGate>
     )
   }
 
@@ -84,47 +108,68 @@ function InnerAuthProvider({ children }) {
 }
 
 export function AuthProvider({ children }) {
-  const [ready, setReady] = useState(!authConfigured)
+  // 'loading' | 'ready' | 'error'
+  const [status, setStatus] = useState('loading')
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     if (!authConfigured) return
-    msalInstance.initialize().then(() => msalInstance.handleRedirectPromise()).then(() => setReady(true))
+    let cancelled = false
+    msalInstance
+      .initialize()
+      .then(() => msalInstance.handleRedirectPromise())
+      .then((result) => {
+        if (result?.account) msalInstance.setActiveAccount(result.account)
+        if (!cancelled) setStatus('ready')
+      })
+      .catch((err) => {
+        console.error('Microsoft sign-in failed', err)
+        if (!cancelled) {
+          setError(err)
+          setStatus('error')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
+  // Fail closed: without Entra settings the app does not load at all.
   if (!authConfigured) {
-    // No Entra env vars set -- e.g. local dev without auth wired up yet.
-    // Fall back to a permissive dev mode (everyone is an admin) so the app
-    // stays usable, with a visible banner so nobody mistakes this for real
-    // access control.
-    const value = {
-      isAuthenticated: true,
-      account: null,
-      name: 'Local dev',
-      email: '',
-      roles: [ADMIN_ROLE, USER_ROLE],
-      isAdmin: true,
-      isKnownUser: true,
-      login: () => {},
-      logout: () => {},
-      getAccessToken: async () => null,
-      devMode: true,
-    }
     return (
-      <AuthContext.Provider value={value}>
-        <div className="dev-mode-banner">
-          Entra ID isn't configured (VITE_ENTRA_TENANT_ID / VITE_ENTRA_CLIENT_ID missing) — running
-          in unauthenticated dev mode with full admin access.
-        </div>
-        {children}
-      </AuthContext.Provider>
+      <AuthGate>
+        <h3>Sign-in isn't configured</h3>
+        <p>
+          This site is missing its Microsoft sign-in settings, so it can't be used yet.
+          Please contact IT.
+        </p>
+      </AuthGate>
     )
   }
 
-  if (!ready) {
+  if (status === 'error') {
+    const code = error?.errorCode || error?.name || 'unknown_error'
+    const detail = String(error?.errorMessage || error?.message || '').split('\n')[0]
+    const retry = () => {
+      clearMsalSessionState()
+      window.location.replace(window.location.origin)
+    }
     return (
-      <div className="auth-gate">
-        <div className="auth-gate-card"><p>Loading…</p></div>
-      </div>
+      <AuthGate>
+        <h3>Sign-in didn't complete</h3>
+        <p>Microsoft returned an error while signing you in. Please try again, and if it keeps happening, send IT the details below.</p>
+        <p><strong>{code}</strong></p>
+        {detail && <p style={{ fontSize: '0.85em', wordBreak: 'break-word' }}>{detail}</p>}
+        <button className="btn btn-primary" onClick={retry}>Try again</button>
+      </AuthGate>
+    )
+  }
+
+  if (status !== 'ready') {
+    return (
+      <AuthGate>
+        <p>Loading…</p>
+      </AuthGate>
     )
   }
 
