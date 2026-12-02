@@ -3,3 +3,6 @@ dist
 .netlify
 .env
 *.log
+
+scripts/library-backup-*.json
+scripts/library-import-2026/

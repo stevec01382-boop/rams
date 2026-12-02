@@ -25,7 +25,7 @@ DNS for hutchi.tech is in AWS Lightsail (`rams` CNAME points at the production N
 2. Commit and push to `origin` (rams-uat). Netlify deploys UAT automatically.
 3. Test on UAT. Only when UAT is confirmed working: `git push prod main` from the UAT folder (the `prod` remote points at the rams repo), then tag both repos (`git tag vX.Y.Z`, push the tag to `origin` and `prod`).
 4. Never edit the production folder directly. Never force-push to `prod main`. Ask before running any `git push prod` or tag push.
-5. Current release: v1.0.2 (four-band risk change), released to production 2026-12-02.
+5. Every release is tested on UAT with the Release Test Pack (Word document kept by Steven) and signed before `git push prod main`. Releases so far: v1.0.0 (ea92b59, go-live), v1.0.1 (ec03f9c, sign-in hardening), v1.0.2 (b517e90, four-band risk ratings).
 
 ## Auth and roles
 - Token `roles` claim must equal exactly `Admin` or `User` (see `src/auth/msalConfig.js` and `netlify/functions/lib/auth.js`). The Entra app role Value must be `User`, not `Users`.
@@ -37,7 +37,7 @@ DNS for hutchi.tech is in AWS Lightsail (`rams` CNAME points at the production N
 - Netlify Blobs reads are eventually consistent by default. All stores use `getStore({ name, consistency: 'strong' })`. Keep it that way: stale reads made newly saved library entries vanish and risked lost updates.
 - `readLibraryList` throws rather than re-seeding when stored data isn't an array, so admin edits are never wiped. Seeding happens only when the value is null/undefined.
 - Library items are archived, never deleted (`archived: true`), so existing drafts keep working. Pickers show only non-archived items. The Home page counts live non-archived entries.
-- References: RAs are two-digit (RA10), COSHH are COSHH26-xx, method statements MS-xx. Old Ref01-Ref30 COSHH and MS-CAB/TAC/BAL entries are archived.
+- References: RAs are two-digit (RA10), COSHH are COSHH26-xx, method statements SWMxx. Old Ref01-Ref30 COSHH and MS-CAB/TAC/BAL entries are archived.
 - Project fields: `project.jobType` ('' | 'service' | 'project'), `project.hasPrincipalContractor`, `project.principalContractor`. Duplicating a RAMS clears all three; revisions keep them.
 - Risk bands (`src/lib/riskBand.js`, 5x5 matrix): 1-4 Low, 5-10 Medium, 12-16 High, 20-25 Very High. Used by the pill and the PDF.
 - Drafts autosave to localStorage key `hutchi-rams-draft-v1` after a short delay (wait about 1.2 s in tests before reading it).
@@ -64,7 +64,7 @@ DNS for hutchi.tech is in AWS Lightsail (`rams` CNAME points at the production N
 
 ## Open items
 - Run the 2026 library import on production (dry run first) once UAT is checked.
-- Update UAT Test Plan to v1.3 (2026 references, Home counts 25/22/12/15, risk bands). Refresh the User and Admin guides for the Type of Work card.
+- Documents (UAT Test Plan v1.3, Release Test Pack, User/Admin guides, What's New) were updated on 2 Dec 2026. Update the What's New note and any affected guide with each release.
 - 10 COSHH assessments imported archived because unsigned: 04, 06, 11, 13, 15, 18, 19, 21, 25, 31. Restore each when Kevin signs it off.
 - SWM04 links to RA11 Abrasive Wheels, which isn't in the 2026 RA set. MS-BAL-01 Balustrading is archived with no replacement.
 - Method statement scope, PPE, plant and competence fields are stored but not yet shown in the app.
