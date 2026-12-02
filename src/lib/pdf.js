@@ -1,7 +1,7 @@
 import pdfMake from 'pdfmake/build/pdfmake'
 import pdfFonts from 'pdfmake/build/vfs_fonts'
 import { HUTCHI_LOGO_PNG } from '../assets/logoBase64.js'
-import { riskBand } from './riskBand.js'
+import { riskBand, BAND_LABELS } from './riskBand.js'
 import { PPE_STANDARDS } from '../data/defaults.js'
 
 // pdfmake's vfs_fonts.js has changed its export shape across versions --
@@ -39,6 +39,7 @@ function bandColor(score) {
   const b = riskBand(score)
   if (b === 'low') return GREEN
   if (b === 'medium') return YELLOW
+  if (b === 'veryhigh') return '#FFFFFF'
   return RED
 }
 
@@ -77,7 +78,10 @@ function bodyPara(text) {
 
 function riskCell(s, l) {
   const score = Number(s || 0) * Number(l || 0)
-  return { text: `${s}×${l}=${score}\n${riskBand(score).toUpperCase()}`, color: bandColor(score), bold: true, alignment: 'center', fontSize: 8 }
+  const band = riskBand(score)
+  const cell = { text: `${s}×${l}=${score}\n${BAND_LABELS[band]}`, color: bandColor(score), bold: true, alignment: 'center', fontSize: 8 }
+  if (band === 'veryhigh') cell.fillColor = '#8a1c12'
+  return cell
 }
 
 function hazardTable(hazards) {

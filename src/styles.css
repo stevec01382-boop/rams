@@ -198,6 +198,7 @@ button {
 .pill.risk-low { background: rgba(67,170,139,0.15); color: #1f6d54; }
 .pill.risk-med { background: rgba(230,241,74,0.4); color: #6b6300; }
 .pill.risk-high { background: rgba(255,111,89,0.18); color: #b7341f; }
+.pill.risk-vhigh { background: #8a1c12; color: #fff; }
 
 /* ---- Form fields ---- */
 label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text); margin-bottom: 5px; }

@@ -129,8 +129,9 @@ export const RISK_MATRIX = {
     { v: 5, label: 'Frequently' },
   ],
   bands: [
-    { label: 'Low', range: '1-6' },
-    { label: 'Medium', range: '8-12' },
-    { label: 'High', range: '15-25' },
+    { label: 'Low', range: '1-4' },
+    { label: 'Medium', range: '5-10' },
+    { label: 'High', range: '12-16' },
+    { label: 'Very High', range: '20-25' },
   ],
 }
