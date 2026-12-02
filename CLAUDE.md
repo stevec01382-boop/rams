@@ -25,7 +25,7 @@ DNS for hutchi.tech is in AWS Lightsail (`rams` CNAME points at the production N
 2. Commit and push to `origin` (rams-uat). Netlify deploys UAT automatically.
 3. Test on UAT. Only when UAT is confirmed working: `git push prod main` from the UAT folder (the `prod` remote points at the rams repo), then tag both repos (`git tag vX.Y.Z`, push the tag to `origin` and `prod`).
 4. Never edit the production folder directly. Never force-push to `prod main`. Ask before running any `git push prod` or tag push.
-5. Current release: v1.0.1 plus later UAT commits; v1.0.2 will be the four-band risk change (`b517e90`) once UAT is confirmed.
+5. Current release: v1.0.2 (four-band risk change), released to production 2026-12-02.
 
 ## Auth and roles
 - Token `roles` claim must equal exactly `Admin` or `User` (see `src/auth/msalConfig.js` and `netlify/functions/lib/auth.js`). The Entra app role Value must be `User`, not `Users`.
@@ -63,7 +63,6 @@ DNS for hutchi.tech is in AWS Lightsail (`rams` CNAME points at the production N
 - UAT testers: AV Projects (Tom Farr, Dave West, Robyn Calder), Technical Solutions (Chris New), Service & Support (Graham Robertson), IT Projects (Debbie Lindsey), Engineering (Luke Coughlan, Gary Curran).
 
 ## Open items
-- Confirm the four-band risk change on UAT, then release v1.0.2 to production.
 - Run the 2026 library import on production (dry run first) once UAT is checked.
 - Update UAT Test Plan to v1.3 (2026 references, Home counts 25/22/12/15, risk bands). Refresh the User and Admin guides for the Type of Work card.
 - 10 COSHH assessments imported archived because unsigned: 04, 06, 11, 13, 15, 18, 19, 21, 25, 31. Restore each when Kevin signs it off.
